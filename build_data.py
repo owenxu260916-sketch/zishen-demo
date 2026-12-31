@@ -50,6 +50,24 @@ def agg(m):
             "avgCost": round(c / o, 2) if o else 0,
             "plays": sum(x["plays"] for x in m)}
 
+def weekly(m):
+    # 周度口径：按素材创建时间归周（cohort），报表为30天聚合、无逐日消耗字段，
+    # 故不是日历周消耗；各周之和+无日期AIGC=月度总盘。真实导出按周报表后可替换为日历周。
+    ranges=[("12-01~12-07","2026-12-01","2026-12-07"),("12-08~12-14","2026-12-08","2026-12-14"),
+            ("12-15~12-21","2026-12-15","2026-12-21"),("12-22~12-28","2026-12-22","2026-12-28"),
+            ("12-29~12-30","2026-12-29","2026-12-30")]
+    out=[]
+    for label,a,b in ranges:
+        g=[x for x in m if a<=str(x["created"])[:10]<=b]
+        w=agg(g); w["label"]=label; out.append(w)
+    g=[x for x in m if not str(x["created"]).startswith("2026")]
+    w=agg(g); w["label"]="无创建日期(AIGC)"; out.append(w)
+    for i,w in enumerate(out):
+        prev=out[i-1] if 0<i<5 else None
+        w["costWow"]=round((w["cost"]/prev["cost"]-1)*100,1) if prev and prev["cost"] else None
+        w["roiWow"]=round(w["roi"]-prev["roi"],2) if prev else None
+    return out
+
 live = parse(sys.argv[1])
 prod = parse(sys.argv[2]) if len(sys.argv) > 2 else []
 prev = parse(sys.argv[3]) if len(sys.argv) > 3 else []
@@ -79,6 +97,7 @@ data = {
         {"date": "12-26", "roi": 2.42}, {"date": "12-27", "roi": 2.97},
         {"date": "12-28", "roi": 2.43, "cost": 1976.58}, {"date": "12-29", "roi": 2.78, "cost": 1003.26},
         {"date": "12-30", "roi": 2.42, "cost": 1376.71}, {"date": "12-31", "roi": 1.49, "cost": 1244.74}],
+    "weekly": weekly(live),
     "materials": sorted(live, key=lambda x: -x["cost"]),
 }
 here = os.path.dirname(os.path.abspath(__file__))

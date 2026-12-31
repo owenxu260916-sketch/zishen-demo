@@ -47,7 +47,7 @@ canvas{width:100%;height:auto;background:#fff;border:1px solid #e5e7eb;border-ra
 <script>
 const EMBED=/*__DATA__*/null;
 let D=null, tab='overview', sortKey='cost', sortDir=-1, page=1, filterStatus='全部', filterDeal='全部', query='';
-const TABS=[['overview','投放概览'],['business','经营盘面'],['materials','素材明细'],['predict','预测看板'],['library','素材库诊断'],['benchmark','对标爆款']];
+const TABS=[['overview','投放概览'],['weekly','周度统计'],['business','经营盘面'],['materials','素材明细'],['predict','预测看板'],['library','素材库诊断'],['benchmark','对标爆款']];
 const fmt=n=>n==null?'—':Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const int=n=>n==null?'—':Number(n).toLocaleString('zh-CN');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -60,7 +60,7 @@ async function load(){
 function renderNav(){document.getElementById('nav').innerHTML=TABS.map(([k,t])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${t}</button>`).join('');
   document.getElementById('upd').textContent='数据周期 '+D.period+' · 最后同步 '+D.updated;}
 function go(k){tab=k;renderNav();render();window.scrollTo(0,0);}
-function render(){({overview,business,materials,predict,library,benchmark})[tab]();}
+function render(){({overview,weekly,business,materials,predict,library,benchmark})[tab]();}
 function tag(s){return s==='达标'?'<span class="tag ok">达标</span>':s==='零成交'?'<span class="tag grey">零成交</span>':'<span class="tag">低于保本</span>';}
 
 function overview(){
@@ -109,6 +109,43 @@ function drawTrend(){
   pts.forEach((p,i)=>i?x.lineTo(X(i),Y(p.roi)):x.moveTo(X(i),Y(p.roi))); x.stroke();
   pts.forEach((p,i)=>{x.fillStyle='#047857';x.beginPath();x.arc(X(i),Y(p.roi),5,0,7);x.fill();
     x.fillStyle='#111827';x.fillText(p.roi,X(i)-14,Y(p.roi)-12);x.fillText(p.date,X(i)-20,H-16);});
+}
+
+function weekly(){
+  const W=D.weekly||[];
+  document.getElementById('app').innerHTML=`
+  <div class="conclusion"><b>周度结论：</b>12-08~12-14 周消耗最大（¥26,545.90，占月度45%）但 ROI 1.91 为完整周最差；12-22~12-28 周 ROI 2.60 最好但消耗小、退款未走完，仍低于保本 ${D.breakeven}。趋势不是持续向好，是大消耗周拉低全月。</div>
+  <h2>每周统计（按素材创建时间归周）</h2>
+  <p class="muted">口径说明：千川报表为30天聚合、无逐日消耗字段，本表按素材创建时间归周（cohort），各周消耗/成交是该周新建素材在12-01~12-30周期内的累计表现，不是日历周当日消耗。各周+无日期AIGC=月度总盘220条。真实按周导出报表取得后替换为日历周口径。</p>
+  <div class="wrap"><table><tr><th>周次</th><th>消耗</th><th>成交金额/单数</th><th>ROI</th><th>净成交</th><th>7日结算</th><th>成交/零成交条数</th><th>环比</th></tr>
+  ${W.map(w=>`<tr><td>${w.label}</td><td>¥${fmt(w.cost)}</td><td>¥${fmt(w.amount)} / ${int(w.orders)}单</td><td class="${w.roi>=D.breakeven?'good':'bad'}">${w.roi}</td><td>¥${fmt(w.net)}</td><td>¥${fmt(w.settle7d)}</td><td>${w.deal} / ${w.zero}</td><td>${w.costWow==null?'—':'消耗 '+(w.costWow>0?'+':'')+w.costWow+'% · ROI '+(w.roiWow>0?'+':'')+w.roiWow}</td></tr>`).join('')}
+  </table></div>
+  <h2>每周对比趋势：消耗与成交双柱 + ROI 折线</h2>
+  <canvas id="wchart" width="1080" height="380" style="width:100%;height:auto;background:#fff;border:1px solid #e5e7eb;border-radius:10px"></canvas>
+  <div id="wtip" class="muted">紫柱=消耗，绿柱=成交金额，绿线=ROI，红虚线=保本 ${D.breakeven}；悬停/点按柱子看数值。无日期AIGC不入图。</div>`;
+  drawWeekly();
+}
+function drawWeekly(){
+  const c=document.getElementById('wchart'); if(!c)return; const x=c.getContext('2d');
+  const W=(D.weekly||[]).slice(0,5), wd=c.width,ht=c.height,pad=64,maxV=Math.max(...W.map(w=>Math.max(w.cost,w.amount))),maxR=3.6;
+  const slot=(wd-pad*2)/W.length, base=ht-52, top=36;
+  const Yv=v=>base-(v/maxV)*(base-top-40), Yr=v=>base-(v/maxR)*(base-top-40);
+  x.clearRect(0,0,wd,ht); x.font='15px sans-serif';
+  W.forEach((w,i)=>{const cx=pad+slot*i+slot/2;
+    x.fillStyle='#7c3aed'; x.fillRect(cx-44,Yv(w.cost),40,base-Yv(w.cost));
+    x.fillStyle='#047857'; x.fillRect(cx+4,Yv(w.amount),40,base-Yv(w.amount));
+    x.fillStyle='#111827'; x.fillText(w.label,cx-42,ht-18);});
+  x.strokeStyle='#dc2626'; x.setLineDash([8,6]); x.beginPath(); x.moveTo(pad,Yr(D.breakeven)); x.lineTo(wd-pad,Yr(D.breakeven)); x.stroke(); x.setLineDash([]);
+  x.fillStyle='#dc2626'; x.fillText('保本 '+D.breakeven,wd-pad-86,Yr(D.breakeven)-8);
+  x.strokeStyle='#065f46'; x.lineWidth=3; x.beginPath();
+  W.forEach((w,i)=>{const cx=pad+slot*i+slot/2; i?x.lineTo(cx,Yr(w.roi)):x.moveTo(cx,Yr(w.roi));}); x.stroke();
+  W.forEach((w,i)=>{const cx=pad+slot*i+slot/2; x.fillStyle='#065f46'; x.beginPath(); x.arc(cx,Yr(w.roi),5,0,7); x.fill();
+    x.fillStyle='#111827'; x.fillText(w.roi,cx-14,Yr(w.roi)-12);});
+  const tip=document.getElementById('wtip');
+  const show=e=>{const r=c.getBoundingClientRect(),mx=(e.clientX-r.left)*(wd/r.width);
+    const i=Math.max(0,Math.min(4,Math.floor((mx-pad)/slot))),w=W[i];
+    tip.textContent=w.label+'：消耗 ¥'+fmt(w.cost)+' · 成交 ¥'+fmt(w.amount)+'/'+w.orders+'单 · ROI '+w.roi+' · 净成交 ¥'+fmt(w.net)+' · 7日结算 ¥'+fmt(w.settle7d)+' · 成交/零成交 '+w.deal+'/'+w.zero+'条';};
+  c.addEventListener('mousemove',show); c.addEventListener('click',show);
 }
 
 function business(){

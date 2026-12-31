@@ -1,0 +1,57 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自审 · 锦意丝盛高专卖店</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f3f4f6;color:#111827}
+header{background:#0f2040;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header b{font-size:20px}header span{opacity:.75;font-size:13px}
+main{max-width:1100px;margin:16px auto;padding:0 14px 40px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px}
+.card.dark{background:#0f2040;color:#fff}.card small{color:#6b7280}.card.dark small{color:#cbd5e1}
+.card .v{font-size:26px;font-weight:700;margin-top:6px}
+h2{font-size:16px;margin:22px 0 10px}
+.bar{height:10px;background:#e5e7eb;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#dc2626}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+th,td{padding:8px;border-bottom:1px solid #eef0f3;text-align:right}th{cursor:pointer;background:#f9fafb}
+td:first-child,th:first-child{text-align:left;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bad{color:#dc2626;font-weight:600}.good{color:#047857;font-weight:600}
+.wrap{overflow-x:auto;border:1px solid #e5e7eb;border-radius:10px}
+p{line-height:1.7}footer{color:#9ca3af;font-size:12px;text-align:center;padding:20px}
+</style></head><body>
+<header><div><b>自审</b> <span>锦意丝盛高专卖店 · 商家自审后台数据，知投放与经营之变</span></div><span id="upd"></span></header>
+<main id="app">加载中…</main><footer>无限可能传媒有限公司出品 · 数据每2小时同步</footer>
+<script>
+const EMBED=/*__DATA__*/null;
+async function load(){ if(EMBED) return EMBED; const r=await fetch('data.json?t='+Date.now()); return r.json(); }
+const fmt=n=>Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+load().then(d=>{
+ document.getElementById('upd').textContent='周期 '+d.period+' · 更新 '+d.updated;
+ const L=d.live, pct=(L.roi/d.breakeven*100).toFixed(1);
+ let rows=d.materials.map(m=>`<tr><td title="${m.name}">${m.name}</td><td>${fmt(m.cost)}</td><td>${fmt(m.amount)}</td><td>${m.orders}</td><td class="${m.roi>=d.breakeven?'good':'bad'}">${m.roi}</td><td>${m.netRoi}</td><td>${m.settle7d==null?'—':fmt(m.settle7d)}</td><td>${m.orders>0?'成交':'零成交'}</td></tr>`).join('');
+ document.getElementById('app').innerHTML=`
+ <div class="cards">
+  <div class="card dark"><small>实际消耗（推直播）</small><div class="v">¥${fmt(L.cost)}</div></div>
+  <div class="card"><small>成交金额</small><div class="v">¥${fmt(L.amount)}</div></div>
+  <div class="card"><small>成交 ROI</small><div class="v">${L.roi}</div></div>
+  <div class="card"><small>成交订单</small><div class="v">${L.orders} 单</div></div>
+  <div class="card"><small>平均成交成本</small><div class="v">¥${fmt(L.avgCost)}</div></div>
+ </div>
+ <h2>目标达成（保本 ROI ${d.breakeven}）</h2>
+ <div class="card"><div class="v" style="font-size:30px;font-weight:700">${pct}%</div>
+ <div class="bar"><i style="width:${pct}%"></i></div>
+ <p class="bad">当前 ROI ${L.roi} 低于保本线 ${d.breakeven}，不能放量。推商品 ${d.product.count} 条 ROI ${d.product.roi}，单独口径未合并。</p></div>
+ <h2>经营结论</h2><div class="card">
+ <p><b>结论：不是流量问题，是成交留不住。</b>近30天成交 ¥${fmt(d.month30.amount)}/${d.month30.orders}单，结算 ¥${fmt(d.month30.settle)}，退款率（支付）${d.month30.refundRate}%。</p>
+ <p>1. 退款是根：发货前冲动退占大头，先堵发货前挽单与买贵，再做尺码承接。</p>
+ <p>2. ROI 全线低于保本 ${d.breakeven}：今日消耗 ¥${fmt(d.today.cost)}、净成交 ¥${fmt(d.today.net)}/${d.today.netOrders}单、净 ROI ${d.today.netRoi}。</p>
+ <p>3. 素材 ${L.count} 条中成交 ${L.deal} 条、零成交 ${L.zero} 条，7日结算 ¥${fmt(L.settle7d)}，结算/消耗 ${(L.settle7d/L.cost).toFixed(2)}。</p>
+ <p>今日罗盘成交 ¥${fmt(d.today.compassAmount)}/${d.today.compassOrders}单，退款 ¥${fmt(d.today.refund)}/${d.today.refundOrders}单，体验分 ${d.today.experience}。</p></div>
+ <h2>素材明细（${L.count} 条，点表头排序）</h2>
+ <div class="wrap"><table id="t"><thead><tr><th>素材</th><th>消耗</th><th>成交金额</th><th>订单</th><th>ROI</th><th>净ROI</th><th>7日结算</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <h2>预测与对标概要</h2><div class="card"><p>新素材预测只看视频指标（播放、2秒留存、完播、点击、互动、平均时长）给保守/中位/乐观区间，不承诺精准爆款。对标打法：信息条常驻（温度/码数/价格/克重）、真实身材三面测试、封面三档身高体重对号入座，只主推厚绒、45岁以下女性。</p></div>`;
+ document.querySelectorAll('#t th').forEach((th,i)=>th.onclick=()=>{
+   const tb=document.querySelector('#t tbody'),rs=[...tb.rows];
+   rs.sort((a,b)=>{const x=a.cells[i].textContent.replace(/[,¥]/g,''),y=b.cells[i].textContent.replace(/[,¥]/g,'');
+     return (parseFloat(y)||0)-(parseFloat(x)||0)||y.localeCompare(x)});rs.forEach(r=>tb.appendChild(r));});
+}).catch(e=>document.getElementById('app').textContent='数据加载失败：'+e);
+</script></body></html>

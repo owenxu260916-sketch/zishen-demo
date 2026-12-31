@@ -42,3 +42,14 @@ tpl=open(os.path.join(here,"index.html")).read()
 standalone=tpl.replace("/*__DATA__*/null",json.dumps(data,ensure_ascii=False))
 open(os.path.join(here,"index-standalone.html"),"w").write(standalone)
 print(json.dumps({"live":data["live"],"product":data["product"]},ensure_ascii=False))
+
+# --- 同步机制: 生成内嵌版 index.html (客户打开必看, 不依赖 fetch) ---
+def build_embedded():
+    import pathlib
+    base=pathlib.Path(__file__).parent
+    tpl=(base/'index.html').read_text()
+    data=(base/'data.json').read_text().replace('</','<\\/')
+    import re
+    tpl=re.sub(r'const EMBED=.*?;\nasync function load', 'const EMBED='+data+';\nasync function load', tpl, count=1, flags=re.S)
+    (base/'index.html').write_text(tpl)
+    (base/'index-standalone.html').write_text(tpl)

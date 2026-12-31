@@ -1,0 +1,340 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自审 · 锦意丝盛高专卖店</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f3f4f6;color:#111827}
+header{background:#0f2040;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center}
+header b{font-size:22px;letter-spacing:2px}header span{opacity:.78;font-size:13px}
+nav{background:#fff;border-bottom:1px solid #e5e7eb;display:flex;gap:4px;overflow-x:auto;padding:0 12px;position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:13px 14px;font-size:15px;cursor:pointer;color:#4b5563;white-space:nowrap}
+nav button.on{color:#0f2040;font-weight:700;border-bottom:3px solid #0f2040}
+main{max-width:1160px;margin:16px auto;padding:0 14px 44px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px}
+.card.dark{background:#0f2040;color:#fff}.card small{color:#6b7280}.card.dark small{color:#cbd5e1}
+.card .v{font-size:26px;font-weight:700;margin-top:6px}.card .sub{font-size:12px;color:#6b7280;margin-top:4px}
+.card.dark .sub{color:#cbd5e1}
+h2{font-size:17px;margin:24px 0 10px}h3{font-size:15px;margin:0 0 8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.bar{height:12px;background:#e5e7eb;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#dc2626}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+th,td{padding:8px;border-bottom:1px solid #eef0f3;text-align:right;vertical-align:top}
+th{cursor:pointer;background:#f9fafb;white-space:nowrap}td:first-child,th:first-child{text-align:left;max-width:240px}
+.wrap{overflow-x:auto;border:1px solid #e5e7eb;border-radius:10px;background:#fff}
+.bad{color:#dc2626;font-weight:600}.good{color:#047857;font-weight:600}.muted{color:#6b7280;font-size:13px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#fee2e2;color:#991b1b}
+.tag.ok{background:#d1fae5;color:#065f46}.tag.mid{background:#fef3c7;color:#92400e}.tag.grey{background:#e5e7eb;color:#374151}
+.conclusion{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:16px;line-height:1.8}
+.problem{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px;line-height:1.75}
+.problem b.n{color:#dc2626}
+input,select{padding:8px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;background:#fff}
+.btn{background:#0f2040;color:#fff;border:0;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+.btn.ghost{background:#fff;color:#0f2040;border:1px solid #0f2040}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+.rankbar{height:8px;background:#e5e7eb;border-radius:4px;min-width:70px}.rankbar i{display:block;height:100%;background:#5b4bc4;border-radius:4px}
+.big{font-size:34px;font-weight:800}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+footer{color:#9ca3af;font-size:12px;text-align:center;padding:22px;line-height:1.8}
+details{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 16px;margin:8px 0;line-height:1.8}
+summary{cursor:pointer;font-weight:600}
+canvas{width:100%;height:auto;background:#fff;border:1px solid #e5e7eb;border-radius:10px}
+.kpi-num{font-size:40px;font-weight:800}
+@media(max-width:640px){.card .v{font-size:21px}header b{font-size:19px}td:first-child{max-width:150px}}
+</style></head><body>
+<header><div><b>自审</b> <span>锦意丝盛高专卖店 · 商家自审后台数据，知投放与经营之变</span></div><span id="upd"></span></header>
+<nav id="nav"></nav>
+<main id="app">加载中…</main>
+<footer>无限可能传媒有限公司出品 · 数据每2小时同步 · 金额为人民币元<br>推直播与推商品分开统计不混算；推商品本周期导出与上周期一致，待复核。</footer>
+<script>
+const EMBED=/*__DATA__*/null;
+let D=null, tab='overview', sortKey='cost', sortDir=-1, page=1, filterStatus='全部', filterDeal='全部', query='';
+const TABS=[['overview','投放概览'],['business','经营盘面'],['materials','素材明细'],['predict','预测看板'],['library','素材库诊断'],['benchmark','对标爆款']];
+const fmt=n=>n==null?'—':Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const int=n=>n==null?'—':Number(n).toLocaleString('zh-CN');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(){
+  // 内嵌首屏数据兜底：fetch 失败也不空白；fetch 成功则用最新 data.json
+  let data=EMBED;
+  try{const r=await fetch('data.json?t='+Date.now()); if(r.ok) data=await r.json();}catch(e){}
+  D=data; renderNav(); render();
+}
+function renderNav(){document.getElementById('nav').innerHTML=TABS.map(([k,t])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${t}</button>`).join('');
+  document.getElementById('upd').textContent='数据周期 '+D.period+' · 最后同步 '+D.updated;}
+function go(k){tab=k;renderNav();render();window.scrollTo(0,0);}
+function render(){({overview,business,materials,predict,library,benchmark})[tab]();}
+function tag(s){return s==='达标'?'<span class="tag ok">达标</span>':s==='零成交'?'<span class="tag grey">零成交</span>':'<span class="tag">低于保本</span>';}
+
+function overview(){
+  const L=D.live, achieve=(L.roi/D.breakeven*100).toFixed(1);
+  const plans=[
+    ['推直播间（本周期）',L.cost,L.amount,L.roi,L.orders,L.roi>=D.breakeven?'达标':'低于保本'],
+    ['推商品（待复核）',D.product.cost,D.product.amount,D.product.roi,D.product.orders,'低于保本'],
+    ['今日推直播',D.today.liveCost,'—',D.today.liveNetRoi,'—','低于保本'],
+    ['今日推商品',D.today.prodCost,0,0,0,'零成交']];
+  document.getElementById('app').innerHTML=`
+  <div class="conclusion"><b>结论：不能放量。</b>本周期推直播 ROI ${L.roi}，低于厚绒保本 ${D.breakeven}；今日净 ROI ${D.today.netRoi}，按保本折算约亏 646 元，退款未走完。</div>
+  <h2>投放概览（${D.period} 推直播）</h2>
+  <div class="cards">
+    <div class="card dark"><small>实际消耗</small><div class="v">¥${fmt(L.cost)}</div><div class="sub">${L.count} 条素材</div></div>
+    <div class="card"><small>成交金额</small><div class="v">¥${fmt(L.amount)}</div><div class="sub">净成交 ¥${fmt(L.net)}</div></div>
+    <div class="card"><small>成交 ROI</small><div class="v bad">${L.roi}</div><div class="sub">保本 ${D.breakeven}</div></div>
+    <div class="card"><small>成交订单数</small><div class="v">${int(L.orders)}</div><div class="sub">净成交 ${int(L.netOrders)} 单</div></div>
+    <div class="card"><small>平均成交成本</small><div class="v">¥${fmt(L.avgCost)}</div><div class="sub">7日结算 ¥${fmt(L.settle7d)}</div></div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card"><h3>目标达成（保本 ROI ${D.breakeven}）</h3>
+      <div class="big bad">${achieve}%</div><div class="bar"><i style="width:${achieve}%"></i></div>
+      <p class="muted">当前 ROI ${L.roi}，缺口 ${(D.breakeven-L.roi).toFixed(2)}。低于保本，不能放量；推商品 ROI ${D.product.roi} 更低（本周期导出与上周期一致，待复核）。</p></div>
+    <div class="card"><h3>今日（截至 ${D.updated}）</h3>
+      <p>消耗 ¥${fmt(D.today.cost)} · 净成交 ¥${fmt(D.today.net)}/${D.today.netOrders}单 · 净 ROI <b class="bad">${D.today.netRoi}</b><br>
+      余额 ¥${fmt(D.today.balance)} · 罗盘成交 ¥${fmt(D.today.compassAmount)}/${D.today.compassOrders}单<br>
+      退款（退款时间）¥${fmt(D.today.refund)}/${D.today.refundOrders}单 · 体验分 ${D.today.experience}</p></div>
+  </div>
+  <h2>趋势：千川日净 ROI（已知日点）与保本判断线</h2>
+  <canvas id="trend" width="1080" height="340"></canvas>
+  <p class="muted">绿线为日净 ROI，红虚线为保本 ${D.breakeven}；柱为当日消耗（有记录日）。单日好数据退款未走完，不作放量依据。</p>
+  <h2>计划监控</h2><div class="wrap"><table><tr><th>计划</th><th>消耗</th><th>成交</th><th>ROI</th><th>订单</th><th>状态</th></tr>
+  ${plans.map(p=>`<tr><td>${p[0]}</td><td>¥${fmt(p[1])}</td><td>${p[2]==='—'?'—':'¥'+fmt(p[2])}</td><td>${p[3]}</td><td>${p[4]}</td><td>${tag(p[5])}</td></tr>`).join('')}
+  </table></div>`;
+  drawTrend();
+}
+function drawTrend(){
+  const c=document.getElementById('trend'); if(!c)return; const x=c.getContext('2d');
+  const W=c.width,H=c.height,pad=56,pts=D.dailyTrend,maxR=3.6,maxC=Math.max(...pts.map(p=>p.cost||0));
+  x.clearRect(0,0,W,H); x.font='15px sans-serif';
+  const X=i=>pad+i*(W-pad*2)/(pts.length-1), Y=v=>H-44-(v/maxR)*(H-90);
+  pts.forEach((p,i)=>{ if(p.cost){const h=(p.cost/maxC)*(H-140); x.fillStyle='#ddd6fe'; x.fillRect(X(i)-26,H-44-h,52,h);} });
+  x.strokeStyle='#dc2626'; x.setLineDash([8,6]); x.beginPath(); x.moveTo(pad,Y(D.breakeven)); x.lineTo(W-pad,Y(D.breakeven)); x.stroke(); x.setLineDash([]);
+  x.fillStyle='#dc2626'; x.fillText('保本 '+D.breakeven,W-pad-86,Y(D.breakeven)-8);
+  x.strokeStyle='#047857'; x.lineWidth=3; x.beginPath();
+  pts.forEach((p,i)=>i?x.lineTo(X(i),Y(p.roi)):x.moveTo(X(i),Y(p.roi))); x.stroke();
+  pts.forEach((p,i)=>{x.fillStyle='#047857';x.beginPath();x.arc(X(i),Y(p.roi),5,0,7);x.fill();
+    x.fillStyle='#111827';x.fillText(p.roi,X(i)-14,Y(p.roi)-12);x.fillText(p.date,X(i)-20,H-16);});
+}
+
+function business(){
+  const L=D.live,M=D.month30;
+  document.getElementById('app').innerHTML=`
+  <div class="conclusion"><b>经营结论：不是没流量，是成交留不住。</b>近30天成交 ¥${fmt(M.amount)}/${int(M.orders)}单，结算只有 ¥${fmt(M.settle)}，退款率（支付）${M.refundRate}%。先止血，再谈放量。</div>
+  <h2>三大问题</h2><div class="grid2">
+    <div class="problem"><h3><b class="n">问题1</b> 退款是根</h3>
+      <p><b>证据：</b>近30天退款率 ${M.refundRate}%；12/21–27支付批次直播退款中发货前占61%，冲动消费居首，收到不合适约10%（与旧口径不一致，待复核）。</p>
+      <p><b>动作：</b>先堵发货前冲动退和买贵：发货前挽单话术、价格锚点讲清；再做尺码承接，素材直播强制报身高体重尺码。</p>
+      <p><b>验证：</b>发货前退款占比、退款率连续下行。</p></div>
+    <div class="problem"><h3><b class="n">问题2</b> ROI 全线低于保本</h3>
+      <p><b>证据：</b>推直播 ROI ${L.roi}、推商品 ${D.product.roi}、今日净 ROI ${D.today.netRoi}，均低于厚绒保本 ${D.breakeven}；7日结算/消耗 ${(L.settle7d/L.cost).toFixed(2)}。</p>
+      <p><b>动作：</b>推商品停投，特厚/芭比裤/薄绒退出投放只推厚绒，目标 ROI 抬到 ${D.breakeven}（待商家拍板执行）。</p>
+      <p><b>验证：</b>连续3天净 ROI ≥ ${D.breakeven} 且7日结算/消耗回到1.0以上。</p></div>
+    <div class="problem"><h3><b class="n">问题3</b> 素材量大质低</h3>
+      <p><b>证据：</b>${L.count} 条素材中零成交 ${L.zero} 条（${(L.zero/L.count*100).toFixed(0)}%），成交素材平均播放远高于零成交，批量低质发布稀释预算。</p>
+      <p><b>动作：</b>停批量发布，按对标「本周先拍3条」拍，只主推厚绒139元。</p>
+      <p><b>验证：</b>零成交占比降到40%以下，完播率提升。</p></div>
+  </div>
+  <h2>关键数字</h2><div class="cards">
+    <div class="card"><small>近30天成交</small><div class="v">¥${fmt(M.amount)}</div><div class="sub">${int(M.orders)} 单</div></div>
+    <div class="card"><small>近30天结算</small><div class="v">¥${fmt(M.settle)}</div><div class="sub">结算/成交 ${(M.settle/M.amount*100).toFixed(1)}%</div></div>
+    <div class="card"><small>退款率（支付）</small><div class="v bad">${M.refundRate}%</div><div class="sub">今日退款 ¥${fmt(D.today.refund)}</div></div>
+    <div class="card"><small>体验分</small><div class="v">${D.today.experience}</div><div class="sub">商品77为短板</div></div>
+    <div class="card"><small>7日结算/消耗</small><div class="v bad">${(L.settle7d/L.cost).toFixed(2)}</div><div class="sub">低于1.0在亏</div></div>
+  </div>
+  <h2>SKU 与退款简表</h2><div class="wrap"><table>
+    <tr><th>商品</th><th>退款率</th><th>保本 ROI</th><th>判断</th></tr>
+    <tr><td>厚绒（550克，139元主推）</td><td>35.14%</td><td>约3.10</td><td><span class="tag ok">只推这个</span></td></tr>
+    <tr><td>薄绒（400克）</td><td>64.51%</td><td>5.03起</td><td>${tag('低于保本')}</td></tr>
+    <tr><td>特厚（700克）</td><td>76.15%</td><td>7.44起至无解</td><td>${tag('低于保本')}</td></tr>
+    <tr><td>芭比裤</td><td>78.94%</td><td>成本待确认</td><td>${tag('低于保本')}</td></tr>
+  </table></div>
+  <p class="muted">克重2026-12-20变更（厚绒700→550克、特厚900→700克），近30天退款为混合口径，新克重需单独监控。退货运费承担、退回能否二销待确认。</p>
+  <div class="conclusion"><b>保本线一句：</b>厚绒严谨保本 ROI 约 ${D.breakeven}，当前 ${L.roi} 差 ${(D.breakeven-L.roi).toFixed(2)}，退款降下来前不放量。</div>`;
+}
+
+function filtered(){
+  let m=D.materials.filter(x=>(filterStatus==='全部'||x.status===filterStatus)
+    &&(filterDeal==='全部'||(filterDeal==='成交'?x.orders>0:x.orders===0))
+    &&(!query||x.name.includes(query)));
+  m.sort((a,b)=>{const av=a[sortKey]??-1,bv=b[sortKey]??-1;return (typeof av==='string'?av.localeCompare(bv):av-bv)*sortDir;});
+  return m;
+}
+function setSort(k){if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=-1;}page=1;materials();}
+function materials(){
+  const m=filtered(),per=20,pages=Math.max(1,Math.ceil(m.length/per)); if(page>pages)page=pages;
+  const rows=m.slice((page-1)*per,page*per), maxCost=Math.max(...D.materials.map(x=>x.cost));
+  const top=[...D.materials].sort((a,b)=>b.cost-a.cost).slice(0,8);
+  const P=D.prev,L=D.live;
+  document.getElementById('app').innerHTML=`
+  <h2>素材明细（${D.period} 推直播 ${L.count} 条）</h2>
+  ${P?`<div class="card"><h3>两期对比</h3><p>上期 ${D.prevPeriod}：${P.count}条（成交${P.deal}/零${P.zero}）消耗 ¥${fmt(P.cost)} 成交 ¥${fmt(P.amount)}/${P.orders}单 ROI ${P.roi} 7日结算 ¥${fmt(P.settle7d)}<br>
+  本期：${L.count}条（成交${L.deal}/零${L.zero}）消耗 ¥${fmt(L.cost)} 成交 ¥${fmt(L.amount)}/${L.orders}单 ROI ${L.roi} 7日结算 ¥${fmt(L.settle7d)}<br>
+  <span class="muted">两期重叠滚动口径，不相加；ROI变化为本期减上期。</span></p></div>`:''}
+  <h2>消耗排行 Top8</h2><div class="wrap"><table><tr><th>素材</th><th>消耗</th><th style="text-align:left">占比</th><th>ROI</th><th>状态</th></tr>
+  ${top.map(x=>`<tr><td>${esc(x.name)}</td><td>¥${fmt(x.cost)}</td><td><div class="rankbar"><i style="width:${x.cost/maxCost*100}%"></i></div>${x.costShare}%</td><td>${x.roi}</td><td>${tag(x.status)}</td></tr>`).join('')}
+  </table></div>
+  <div class="controls">
+    <input placeholder="搜素材名" value="${esc(query)}" oninput="query=this.value;page=1;materials()">
+    <select onchange="filterStatus=this.value;page=1;materials()">${['全部','达标','低于保本','零成交'].map(s=>`<option ${s===filterStatus?'selected':''}>${s}</option>`).join('')}</select>
+    <select onchange="filterDeal=this.value;page=1;materials()">${['全部','成交','零成交'].map(s=>`<option ${s===filterDeal?'selected':''}>${s}</option>`).join('')}</select>
+    <button class="btn ghost" onclick="exportCsv()">导出CSV</button>
+    <span class="muted">筛选后 ${m.length} 条 · 第 ${page}/${pages} 页</span>
+    <button class="btn ghost" onclick="page=Math.max(1,page-1);materials()">上一页</button>
+    <button class="btn ghost" onclick="page=Math.min(${pages},page+1);materials()">下一页</button>
+  </div>
+  <div class="wrap"><table><tr>
+    ${[['name','素材'],['lifecycle','生命周期'],['cost','消耗'],['costShare','消耗占比%'],['amount','成交'],['roi','整体ROI'],['netRoi','净ROI'],['roiChange','ROI变化'],['netOrders','净单'],['netCost','净单成本'],['status','状态']]
+      .map(([k,t])=>`<th onclick="setSort('${k}')">${t}${sortKey===k?(sortDir<0?' ↓':' ↑'):''}</th>`).join('')}
+  </tr>
+  ${rows.map(x=>`<tr><td title="${esc(x.name)}">${esc(x.name)}<div class="muted">${esc(x.source)} · ${esc(x.duration)}</div></td>
+    <td>${esc(x.lifecycle)}</td><td>¥${fmt(x.cost)}</td><td>${x.costShare}%</td><td>¥${fmt(x.amount)}</td>
+    <td class="${x.roi>=D.breakeven?'good':'bad'}">${x.roi}</td><td>${x.netRoi}</td>
+    <td>${x.roiChange==null?'—':(x.roiChange>0?'+':'')+x.roiChange}</td><td>${x.netOrders}</td>
+    <td>${x.netCost==null?'—':'¥'+fmt(x.netCost)}</td><td>${tag(x.status)}</td></tr>`).join('')}
+  </table></div>
+  <p class="muted">判断线为厚绒保本 ${D.breakeven}；达标 ${D.materials.filter(x=>x.status==='达标').length} 条。生命周期按与上期报表素材ID比对。</p>`;
+}
+function exportCsv(){
+  const head='素材,来源,生命周期,消耗,消耗占比%,成交,订单,整体ROI,净ROI,ROI变化,净单,净单成本,状态\n';
+  const body=filtered().map(x=>[x.name,x.source,x.lifecycle,x.cost,x.costShare,x.amount,x.orders,x.roi,x.netRoi,x.roiChange??'',x.netOrders,x.netCost??'',x.status]
+    .map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+head+body],{type:'text/csv'}));
+  a.download='自审素材明细.csv';a.click();
+}
+
+function baseline(){
+  const win=D.materials.filter(x=>x.orders>0), lose=D.materials.filter(x=>x.orders===0);
+  const avg=(arr,k)=>{const v=arr.map(x=>x[k]).filter(v=>v>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+  return {win,lose,ctr:avg(win,'ctr'),comp:avg(win,'completion'),p2:avg(win,'play2s'),plays:avg(win,'plays'),
+          lctr:avg(lose,'ctr'),lcomp:avg(lose,'completion'),lp2:avg(lose,'play2s'),lplays:avg(lose,'plays')};
+}
+function predict(){
+  const L=D.live,B=baseline();
+  document.getElementById('app').innerHTML=`
+  <h2>新素材预测</h2>
+  <div class="cards">
+    <div class="card dark"><small>成交素材</small><div class="kpi-num">${L.deal} 条</div></div>
+    <div class="card"><small>零成交素材</small><div class="kpi-num bad">${L.zero} 条</div></div>
+    <div class="card"><small>历史总盘</small><div class="v">${L.count} 条</div><div class="sub">播放 ${int(L.plays)} · ROI ${L.roi}</div></div>
+  </div>
+  <h2>预测曲线（按历史成交素材基线推演播放爬升区间）</h2>
+  <canvas id="curve" width="1080" height="360"></canvas>
+  <p class="muted">只看视频指标：播放、2秒留存、完播、点击、互动、平均时长；不放消耗/成交/ROI。预测给区间不承诺爆款。</p>
+  <div class="card"><h3>上传新素材预测区间</h3>
+    <p class="muted">外部版在浏览器本地读时长，不上传不存服务器。选视频后按历史基线给保守/中位/乐观区间。</p>
+    <div class="controls"><input type="file" accept="video/*" onchange="onUpload(this)"><span id="upinfo" class="muted"></span></div>
+    <div id="upresult"></div></div>
+  <h2>历史基线（成交 vs 零成交均值）</h2><div class="wrap"><table>
+    <tr><th>指标</th><th>成交素材</th><th>零成交素材</th><th>判断</th></tr>
+    <tr><td>平均播放</td><td>${int(B.plays)}</td><td>${int(B.lplays)}</td><td>播放量差距最大，先过分发关</td></tr>
+    <tr><td>点击率</td><td>${B.ctr.toFixed(2)}%</td><td>${B.lctr.toFixed(2)}%</td><td>封面与信息条决定点击</td></tr>
+    <tr><td>完播率</td><td>${B.comp.toFixed(2)}%</td><td>${B.lcomp.toFixed(2)}%</td><td>完播高更易成交</td></tr>
+    <tr><td>2秒播放率</td><td>${B.p2.toFixed(2)}%</td><td>${B.lp2.toFixed(2)}%</td><td>开头3秒差距不明显，问题在后续承接</td></tr>
+  </table></div>`;
+  drawCurve(B);
+}
+function drawCurve(B){
+  const c=document.getElementById('curve');if(!c)return;const x=c.getContext('2d');
+  const W=c.width,H=c.height,pad=60,hours=[0,1,2,4,8,12,24,48];
+  const mid=hours.map(h=>B.plays*(1-Math.exp(-h/10))), hi=mid.map(v=>v*1.9), lo=mid.map(v=>v*0.35);
+  const maxV=Math.max(...hi)*1.1,X=i=>pad+i*(W-pad*2)/(hours.length-1),Y=v=>H-46-(v/maxV)*(H-100);
+  x.font='15px sans-serif';
+  x.fillStyle='rgba(91,75,196,.16)';x.beginPath();
+  hi.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
+  [...lo].reverse().forEach((v,j)=>x.lineTo(X(hours.length-1-j),Y(v)));x.closePath();x.fill();
+  const line=(arr,color)=>{x.strokeStyle=color;x.lineWidth=3;x.beginPath();arr.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();};
+  line(hi,'#5b4bc4');line(mid,'#047857');line(lo,'#dc2626');
+  hours.forEach((h,i)=>{x.fillStyle='#111827';x.fillText(h+'h',X(i)-10,H-16);});
+  x.fillStyle='#5b4bc4';x.fillText('乐观',W-pad-50,Y(hi[7])-10);
+  x.fillStyle='#047857';x.fillText('中位',W-pad-50,Y(mid[7])-10);
+  x.fillStyle='#dc2626';x.fillText('保守',W-pad-50,Y(lo[7])+22);
+}
+function onUpload(input){
+  const f=input.files[0]; if(!f)return;
+  const info=document.getElementById('upinfo'),res=document.getElementById('upresult');
+  info.textContent=f.name+' · '+(f.size/1048576).toFixed(1)+'MB，本地读取中…';
+  const v=document.createElement('video'); v.preload='metadata';
+  v.onloadedmetadata=()=>{
+    const dur=v.duration,B=baseline();
+    const factor=dur>=12&&dur<=45?1:dur<12?0.7:0.8;
+    const mid=Math.round(B.plays*factor);
+    info.textContent=f.name+' · 时长 '+dur.toFixed(1)+'秒 · 本地读取，未上传';
+    res.innerHTML=`<div class="wrap"><table><tr><th>区间</th><th>48h播放预测</th><th>依据</th></tr>
+      <tr><td>保守</td><td>${int(mid*0.35)}</td><td>零成交素材播放水平附近</td></tr>
+      <tr><td>中位</td><td>${int(mid)}</td><td>成交素材平均播放 ${int(B.plays)} × 时长系数 ${factor}</td></tr>
+      <tr><td>乐观</td><td>${int(mid*1.9)}</td><td>需完播≥${B.comp.toFixed(1)}%、点击率≥${B.ctr.toFixed(1)}%</td></tr></table></div>
+      <p class="muted">发布后2小时看2秒留存与完播，低于基线先改开头和信息条，不要急着投流。</p>`;
+    URL.revokeObjectURL(v.src);
+  };
+  v.onerror=()=>{info.textContent='读不到时长，换 MP4 再试。';};
+  v.src=URL.createObjectURL(f);
+}
+
+function diagnose(x,B){
+  const issues=[];
+  if(x.orders===0&&x.cost>=100)issues.push(['高消耗零成交','花了¥'+fmt(x.cost)+'没成交，预算被无效素材吃掉','停投或重剪开头后小预算重测','重测消耗¥50内出单']);
+  if(x.completion>0&&x.completion<B.comp-3)issues.push(['完播低于成交基线','完播'+x.completion+'% vs 成交均值'+B.comp.toFixed(1)+'%，中段掉人','前3秒动态钩子+信息条常驻，删冗长铺垫','完播回到'+B.comp.toFixed(0)+'%以上']);
+  if(x.ctr>0&&x.ctr<B.ctr-1)issues.push(['点击率偏低','点击率'+x.ctr+'% vs 成交均值'+B.ctr.toFixed(1)+'%，封面/价格信息不清','封面标克重价格尺码，标题写单痛点','点击率≥'+B.ctr.toFixed(1)+'%']);
+  if(x.roi>0&&x.roi<D.breakeven)issues.push(['ROI低于保本','ROI '+x.roi+' < 保本'+D.breakeven+'，成交也亏','只推厚绒、讲清尺码厚度降退款，目标ROI抬到保本','净ROI连续3天≥'+D.breakeven]);
+  if(x.settle7d!=null&&x.cost>0&&x.settle7d/x.cost<0.8)issues.push(['结算率低','7日结算/消耗'+(x.settle7d/x.cost).toFixed(2)+'，退款吃掉成交','查退款原因，素材里先讲清厚度尺码预期','结算/消耗回到1.0以上']);
+  if(!issues.length)issues.push(['暂无明显短板','指标接近或优于成交基线','保持结构，换封面做增量测试','ROI维持保本以上']);
+  return issues;
+}
+function library(){
+  const B=baseline();
+  const winners=[...D.materials].filter(x=>x.orders>0).sort((a,b)=>b.roi-a.roi).slice(0,5);
+  const losers=[...D.materials].filter(x=>x.orders===0).sort((a,b)=>b.cost-a.cost).slice(0,5);
+  const card=x=>`<details><summary>${esc(x.name)} · 消耗¥${fmt(x.cost)} · ROI ${x.roi} · ${x.status}</summary>
+    <p class="muted">播放 ${int(x.plays)} · 点击率 ${x.ctr}% · 完播 ${x.completion}% · 2秒播放 ${x.play2s}% · 净ROI ${x.netRoi} · 生命周期 ${esc(x.lifecycle)}</p>
+    ${diagnose(x,B).map(i=>`<p><b>${i[0]}：</b>${i[1]}<br><b>改哪里：</b>${i[2]}<br><b>验证指标：</b>${i[3]}</p>`).join('')}</details>`;
+  document.getElementById('app').innerHTML=`
+  <h2>赢家 / 输家对照（同口径）</h2><div class="wrap"><table>
+    <tr><th>指标</th><th>成交素材均值</th><th>零成交素材均值</th><th>直白结论</th></tr>
+    <tr><td>条数</td><td>${B.win.length}</td><td>${B.lose.length}</td><td>零成交过半，减量提质</td></tr>
+    <tr><td>平均播放</td><td>${int(B.plays)}</td><td>${int(B.lplays)}</td><td>输家主要输在分发量</td></tr>
+    <tr><td>点击率</td><td>${B.ctr.toFixed(2)}%</td><td>${B.lctr.toFixed(2)}%</td><td>封面信息条要补</td></tr>
+    <tr><td>完播率</td><td>${B.comp.toFixed(2)}%</td><td>${B.lcomp.toFixed(2)}%</td><td>中段承接决定成交</td></tr>
+    <tr><td>2秒播放率</td><td>${B.p2.toFixed(2)}%</td><td>${B.lp2.toFixed(2)}%</td><td>开头差距小，别只改开头</td></tr>
+  </table></div>
+  <h2>赢家 Top5（ROI最高，点击看细诊断）</h2>${winners.map(card).join('')}
+  <h2>输家 Top5（零成交高消耗，点击看细诊断）</h2>${losers.map(card).join('')}
+  <p class="muted">全部 ${D.live.count} 条逐条诊断在素材明细筛选后查看状态；诊断基于报表指标，画面内容需绑定原视频复核。</p>`;
+}
+
+const BENCH=[
+ ['这不麦吉克么','1.0万赞','信息条：温度+码数+价格+克重','保暖夸大、不同克重混比',
+  '三条裤子依次扔上桌俯拍','俯拍称重→翻绒捏厚度→厚绒上身走蹲坐→特厚如实展示→三条同框指厚绒',
+  '鲨鱼裤退货，一大半是厚度选错了。薄绒400克初秋穿，厚绒550克零度上下主力款，特厚700克只适合特别怕冷久坐不动。我163、115斤穿M码，蹲下不勒、坐下不卷边。不确定的直接选厚绒139，评论区报身高体重我帮你看。',
+  '常驻信息条：克重｜适用温度｜价格｜身高体重尺码','厚绒139元，评论区报身高体重帮选码','35–45秒'],
+ ['遥遥小宝','2.5万赞','120斤真实身材正侧背三面+红黑榜','只报体重不报身高腰臀围尺码',
+  '120斤试穿者动态走入画全身','正面→侧面→背面各停3秒→坐下弯腰抬腿→拉裤腰翻绒→对镜头',
+  '120斤，鲨鱼裤我替你们先穿了。正面不勒印子，侧面肚子收得住但不假，背面不压平。坐下腰腹有点堆积，这是正常的。厚绒550克139，比我胖的选大一码，别硬塞，硬塞必退。',
+  '120斤/身高/所穿尺码全程标注','身高体重打评论区，我按尺码表给你对','30–40秒'],
+ ['懒懒不加糖','7.7万赞','身高分档单痛点+封面三档对照','无束缚感套特厚、只标身高体重不标尺码',
+  '155/163/170三档各一条，动态行走入画','全身行走→裤脚特写到脚踝→抬腿→全身定格指信息条',
+  '155穿鲨鱼裤最怕堆脚踝。这条到脚踝上面一点，不堆不拖。厚绒139，尺码表在详情页，按身高体重对号入座。（170档改：不短不吊脚）',
+  '封面三档身高体重+所穿尺码','对号入座选码，拿不准评论区问','15秒×3条'],
+ ['陈小幸子','14.3万赞','户外动态行走钩子','女团腿显瘦承诺、瘦模特独占',
+  '户外动态行走3秒钩子','行走→蹲坐→近景绒面→报尺码收尾',
+  '走路不掉档的鲨鱼裤长这样。我163、115斤穿M码厚绒，走蹲坐都给你看，不修图。',
+  '身高体重尺码+厚绒550克139元','进直播间看实穿选码','20–30秒'],
+ ['麦麦来测评','11.1万赞','多身材户外全天实测章节化','只喊不同身材不报尺码表',
+  '2–3名不同身材并排报身高体重尺码','户外走蹲坐分章节→每人报尺码→汇总选码表',
+  '95斤、115斤、130斤同款厚绒实穿，尺码都标在画面上，按你的身高体重对号入座。',
+  '每人头顶身高体重尺码','评论区报数据帮对码','40–60秒'],
+ ['小夹子^vlog^','625赞','店铺号信任带货+售后兜底','瘦模特不讲尺码、拿运费险代替选码',
+  '店铺号真人出镜讲选码','讲厚度尺码→实穿→售后兜底放结尾',
+  '先把尺码选对再下单，厚绒139。实在拿不准，评论区报身高体重，售后政策以店铺实际为准。',
+  '厚绒139｜选码表','进店看尺码表再下单','30秒'],
+ ['等你夏克','4427赞','封面三档身高体重对照','只标身高体重不标尺码',
+  '封面三人并排头顶标155/163/170','封面前5秒三档标注所穿尺码→逐档全身→选码表收尾',
+  '155、163、170穿同一条厚绒，尺码写在脚边。按你的身高体重对号入座，厚绒139。',
+  '三档身高体重+所穿尺码','评论区报身高体重帮对码','15–20秒']];
+function benchmark(){
+  document.getElementById('app').innerHTML=`
+  <div class="conclusion"><b>本周先拍这3条：</b>①信息条常驻三厚度称重 ②120斤真实身材三面测试 ③身高分档15秒矩阵。一次拍完：2–3名20–44岁试穿者覆盖95/115/130斤，电子秤、三款各一条同尺码、尺码表打印件，室内全身镜+户外行走。只主推厚绒139元，每条强制报身高体重尺码；尺码表腰臀围裤长适用温度待真实数据填写，不编造。</div>
+  <h2>对标爆款 7 条（2026-12-26 抖音站内，45岁以下女性）</h2>
+  ${BENCH.map((b,i)=>`<details ${i<3?'open':''}><summary>${i+1}. ${b[0]} · ${b[1]} · ${b[2]}</summary>
+    <p><b>不可照搬：</b>${b[3]}</p><p><b>照着拍</b>（${b[9]}）<br>
+    <b>开头3秒：</b>${b[4]}<br><b>镜头顺序：</b>${b[5]}<br>
+    <b>逐字口播：</b>「${b[6]}」<br><b>字幕信息条：</b>${b[7]}<br><b>结尾：</b>${b[8]}</p></details>`).join('')}
+  <p class="muted">话术按画面字幕拆解，音频未转写。不写女团腿、显瘦十斤、一条过冬。</p>`;
+}
+load();
+</script>
+</body></html>
